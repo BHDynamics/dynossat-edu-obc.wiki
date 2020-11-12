@@ -486,3 +486,91 @@ In this section we will detail the connections on the On-Board Computer (OBC). I
    </td>
   </tr>
 </table>
+
+The SD card reader is connected to the PQBH40 SPI bus. The SGP30 gas sensor, MCP9808 temperature sensor and ICM-20948 IMU are connected to the same PQBH40 I2C bus.
+
+The above definitions are the default ones included in the provided CircuitPython build and Arduino core , but you can use the pins as any supported peripheral. For example, you may configure PQBH40 SPI pins as UART or I2C. In order to know what peripherals are supported on each pin, refer to the datasheet of the microcontrollers, I/O Multiplexing and Considerations section. You can also refer to the [excellent Adafruit documentation](https://learn.adafruit.com/using-atsamd21-sercom-to-add-more-spi-i2c-serial-ports/) in that regard!
+
+### Power
+
+Since our main focus was to make the boards as versatile as possible, we wanted to make them fully standalone, meaning that you can use every board individually without needing the complete stack to work. Because of that, we designed the OBC so you can power it through USB, the EPS or directly from an external supply.
+
+The OBC has three different voltage rails: 5V, 3.3V and 1.8V. The main voltage of the board is 3.3V since it’s the voltage the MCU works at. Both the IMU and the gas sensor are not 3.3V tolerant, so they need to be powered and controlled at 1.8V. Because of that, we included a simple voltage level translator so we are able to control it from the MCU I2C lines.
+
+**Powering through USB**. Just plug an USB-C cable to the board. The 5V rail will be the VBUS USB voltage (typically between 5 - 5.25V), which will go through a 500 mA LDO to generate the 3.3V rail. Those 3.3V will go through another LDO to generate 1.8V for the IMU and gas sensor.
+
+**Powering through the EPS**. If the EPS is plugged into the OBC, powered on and with the SAT_PWR signal active, the OBC’s 5V and 3.3V rails will be taken from the EPS. The SAT_PWR signal will turn off a P-Channel MOSFET to prevent the 3.3V rail voltage from colliding with the on-board 3.3V LDO output.
+
+**External powering**. Just plug a 5V supply into any of the 5V pin of the PQBH40 header. Ih then will be the same as powering through USB. If you plug a 3.3V supply instead, you will not have the 5V rail available. We recommend that you also connect the SAT_PWR pin to VDD to prevent possible problems.
+
+If you have the OBC powered from the EPS or an external supply, you can connect the board to a PC through USB-C without trouble. Protection electronics are in place to prevent any backpowering.
+
+On the other hand, the analog reference pin (AREF) is tied to 3.3V by default through a closed solder bridge. In the rare case you need another reference, you’d have to cut the bridge and solder a wire with the new reference.
+
+Finally, the reset button pulls the nRESET line of the ATSAMD51 low, resetting the microcontroller. This signal is also connected to the RESET pin of the PQBH40, so **it will also reset** other boards or components plugged to the bus. The exception being the EPS, since it has an independent reset line.
+
+If you press the reset button twice, the board will enter bootloader mode. A disk drive unit called OBCBOOT will appear on your PC, where you can just drag and drop the .uf2 firmware files without the hassle of needing an external programmer.
+
+## Getting started with CircuitPython
+
+It’s time to get your first program running on your OBC! We’re assuming you will be using Windows, but the procedure on other operating systems is basically the same.
+
+The first time you plug the board to the computer, Windows will automatically install the USB drivers. When the process is finished (it should take no more than 30 seconds), you will have a new USB device in the form of a 4 MB disk drive called CIRCUITPY, and a Virtual COM Port available:
+
+![circuitpy-img](https://i.postimg.cc/MZ0j5TRv/circuitpy-img.png)
+
+![comport-img](https://i.postimg.cc/qvqhpxF3/comport-img.png)
+
+If you open the CIRCUITPY drive, you will find, among others, a file called code.py. That’s the main source code file, where you have to put your CircuitPython code. You can just open the file with your favourite text editor (NotePad++, VS Code, Sublime, etc.) and begin writing code; when you save the file the board will automatically begin execution. If you open a serial console on the right port (such as Termite), you will see CircuitPython’s output there.
+
+Anyway, a more convenient way of writing CircuitPython code exists. The open-source, user-friendly [Mu Editor](https://codewith.mu/) has native CircuitPython support and has an integrated serial terminal, which makes it the ideal choice for developing with these boards.
+
+If you have the board plugged, Mu will automatically configure everything for you when you open it:
+
+![mu-example](https://i.postimg.cc/90S3ZVWV/mu-example.png)
+
+If not, you just need to click the Mode button and select CircuitPython. It will automatically recognize any connected CircuitPython device.
+
+Then, you just need to click Load to open the code.py file present in the CIRCUITPY drive and start coding. Open the Serial console with the corresponding button to access the output of the board and the command line (REPL).
+
+For more details about CircuitPython and what to do next, please refer to the [Adafruit's documentation page](https://learn.adafruit.com/welcome-to-circuitpython/what-is-circuitpython). There you can find things like how to install libraries, common REPL commands, etc.
+
+Please note that, before unplugging the USB cable, **it is necessary to eject the CIRCUITPY drive**. Operating with an SPI flash like the one the OBC and the EPS carry is not the same as working with a real USB drive. Because of that, it’s more susceptible to corruption and I/O errors, rendering your device unusable in the worst case.
+
+### What do I do if things go wrong?
+
+While tinkering with the board, sometimes the worst happens, the flash memory gets corrupted and you lose access to the CIRCUITPY drive. You may still boot into the UF2 bootloader and load firmware, but CircuitPython won’t work because the flash is stuck.
+
+Luckily, you can easily fix this doing a flash mass erase. You can do it in a few different ways:
+
+* If you have access to the REPL (i.e, CircuitPython is working but just without access to the CIRCUITPY drive) through Mu or any serial terminal, just type:
+
+`>>> import storage`
+`>>> storage.erase_filesystem()`
+ 
+The flash will be erased and the CIRCUITPY drive should appear again after a reset.
+ 
+* If you don’t have access to the REPL, you can write a small Arduino program that performs the erase. To ease things, we provide a .uf2 file that you can just drag to the bootloader’s OBCBOOT drive (press the reset button twice and it should appear). Here is the GitHub link to the source .ino file and the precompiled .uf2 binary:
+ 
+SOON
+ 
+* If that does not work because the flash is truly corrupted or damaged, you can replace it with a soldering iron. You can get those flash chips (GD25Q32CNIGR) from Mouser or LCSC for cheap.
+ 
+Lastly, if things go REALLY wrong, the bootloader itself gets corrupted and the board doesn’t boot anymore, you can flash it again using a J-Link programmer. We recommend using the official J-Link Mini EDU, which is small, reliable and cheap for non-commercial use (under 20€). Here is the latest version:
+ 
+SOON
+
+## Getting started with Arduino
+
+If you don’t want to use CircuitPython, you can program the board using the Arduino Framework.
+
+The first time you plug the board to the computer, Windows will automatically install the USB drivers. When the process is finished (it should take no more than 30 seconds), you will have a new USB device in the form of a 4 MB disk drive called CIRCUITPY, and a Virtual COM Port available. Since we won’t be using CircuitPython, you can safely ignore it, but we recommend entering the bootloader so the Arduino IDE gets the correct COM port. To do that, just press the reset button twice and you will see a new disk drive named OBCBOOT. The RGB LED will turn on green.
+
+Before starting writing code, you will need to install the DynOSSAT Arduino core and board definitions to your IDE. It’s as easy as following these steps:
+
+* Start the Arduino IDE. Select File -> Preferences:
+* In the “Additional Boards Manager URLs” text box, paste the URL where we store the files:
+
+
+
+
