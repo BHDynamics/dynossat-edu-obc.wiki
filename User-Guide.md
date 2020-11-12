@@ -1,5 +1,3 @@
-# User Guide
-
 Having already seen an overview of the device, this section aims to provide you with a more detailed guide of how to get started with DynOSSAT-EDU.
 
 ## Kit Contents
