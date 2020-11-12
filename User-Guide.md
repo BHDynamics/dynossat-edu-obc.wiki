@@ -545,7 +545,7 @@ Luckily, you can easily fix this doing a flash mass erase. You can do it in a fe
 
 * If you have access to the REPL (i.e, CircuitPython is working but just without access to the CIRCUITPY drive) through Mu or any serial terminal, just type:
 
-`>>> import storage`
+`>>> import storage`<br>
 `>>> storage.erase_filesystem()`
  
 The flash will be erased and the CIRCUITPY drive should appear again after a reset.
