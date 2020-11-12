@@ -571,6 +571,14 @@ Before starting writing code, you will need to install the DynOSSAT Arduino core
 * Start the Arduino IDE. Select File -> Preferences:
 * In the “Additional Boards Manager URLs” text box, paste the URL where we store the files:
 
+`https://bhdynamics.github.io/board_index/package_dynossat_index.json`
 
+![arduino-prefs](https://i.postimg.cc/vZKzyB0G/arduino-prefs.png)
 
+* Go to Tools->Board->Boards Manager. Search for "DynOSSAT" and install the packages:
 
+![dynossat-arduino-boards](https://i.postimg.cc/c4HwJWgC/dynossat-boards-arduino.png)
+
+* It’s done! You just have to select the board on Tools->Boards and the right COM port and start writing Arduino code. DynOSSAT-EDU should be fully compatible with any SAMD-based Arduino library.
+
+**Please note that uploading Arduino programs will delete CircuitPython from the board** (but it won’t erase the SPI flash contents, so your Python code should be safe for later). To recover it, just enter the bootloader (remember, press reset twice) and drag and drop the CircuitPython .uf2 image file to the OBCBOOT drive.
