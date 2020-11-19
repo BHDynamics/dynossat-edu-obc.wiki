@@ -505,6 +505,8 @@ The OBC has three different voltage rails: 5V, 3.3V and 1.8V. The main voltage o
 
 If you have the OBC powered from the EPS or an external supply, you can connect the board to a PC through USB-C without trouble. Protection electronics are in place to prevent any backpowering.
 
+**Important note: if you intend to use the full DynOSSAT-EDU stack, make sure to power it through the EPS! The power stages on the other boards are not rated to power the entire stack.**
+
 On the other hand, the analog reference pin (AREF) is tied to 3.3V by default through a closed solder bridge. In the rare case you need another reference, you’d have to cut the bridge and solder a wire with the new reference.
 
 Finally, the reset button pulls the nRESET line of the ATSAMD51 low, resetting the microcontroller. This signal is also connected to the RESET pin of the PQBH40, so **it will also reset** other boards or components plugged to the bus. The exception being the EPS, since it has an independent reset line.
